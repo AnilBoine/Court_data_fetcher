@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Case Details - Delhi High Court</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Include jsPDF library for PDF generation -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 2rem;
+        }
+        .container {
+            background-color: #ffffff;
+            padding: 2.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            width: 100%;
+            max-width: 960px; /* Increased max-width for more columns */
+        }
+        .detail-item {
+            margin-bottom: 1rem;
+        }
+        .detail-label {
+            font-weight: 600;
+            color: #334155;
+            margin-right: 0.5rem;
+        }
+        .detail-value {
+            color: #475569;
+        }
+        .error-message {
+            background-color: #fee2e2;
+            color: #dc2626;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+        }
+        .success-message {
+            background-color: #d1fae5;
+            color: #047857;
+            padding: 1rem;
+            border-radius: 0.5rem;
+            margin-bottom: 1.5rem;
+            font-weight: 500;
+        }
+        .back-button {
+            display: inline-block;
+            padding: 0.75rem 1.5rem;
+            background-color: #64748b;
+            color: white;
+            border: none;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            text-decoration: none;
+            margin-top: 1.5rem;
+        }
+        .back-button:hover {
+            background-color: #475569;
+        }
+        .pdf-link {
+            color: #2563eb;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        .pdf-link:hover {
+            text-decoration: underline;
+        }
+        .table-container {
+            overflow-x: auto; /* Allows horizontal scrolling for large tables */
+            margin-top: 1.5rem;
+            border: 1px solid #e2e8f0;
+            border-radius: 0.5rem;
+        }
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .results-table th, .results-table td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .results-table th {
+            background-color: #f8fafc;
+            font-weight: 600;
+            color: #334155;
+            text-transform: uppercase;
+            font-size: 0.875rem;
+        }
+        .results-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+        .results-table tbody tr:hover {
+            background-color: #f0f4f8;
+        }
+        .action-buttons {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1.5rem;
+            justify-content: center;
+        }
+        .action-buttons .button {
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 0.3s ease;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .action-buttons .button.primary {
+            background-color: #2563eb;
+            color: white;
+            border: none;
+        }
+        .action-buttons .button.primary:hover {
+            background-color: #1d4ed8;
+        }
+        .action-buttons .button.secondary {
+            background-color: #64748b;
+            color: white;
+            border: none;
+        }
+        .action-buttons .button.secondary:hover {
+            background-color: #475569;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1 class="text-3xl font-bold text-center text-gray-800 mb-8">Case Details</h1>
+
+        {% if success %}
+            <div class="success-message">
+                Data fetched successfully for Case Type: {{ case_type }}, Case Number: {{ case_number }}, Filing Year: {{ filing_year }}
+            </div>
+            
+            <h2 class="text-2xl font-semibold text-gray-700 mt-6 mb-4">Case Overview</h2>
+            <div class="detail-item">
+                <span class="detail-label">Parties:</span>
+                <span class="detail-value">{{ data.parties }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Filing Date:</span>
+                <span class="detail-value">{{ data.filing_date }}</span>
+            </div>
+            <div class="detail-item">
+                <span class="detail-label">Next Hearing Date / Court:</span>
+                <span class="detail-value">{{ data.next_hearing_date }}</span>
+            </div>
+
+            <h2 class="text-2xl font-semibold text-gray-700 mt-6 mb-4">Orders & Judgments Details</h2>
+            {% if data.orders %}
+                <div class="table-container">
+                    <table class="results-table" id="ordersTable">
+                        <thead>
+                            <tr>
+                                <th>S.No.</th>
+                                <th>Case No/Order Link</th>
+                                <th>Date of Order</th>
+                                <th>Corrigendum Link</th>
+                                <th>Hindi Order</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for order in data.orders %}
+                                <tr>
+                                    <td>{{ order.s_no }}</td>
+                                    <td>
+                                        {% if order.case_order_link.link %}
+                                            <a href="{{ order.case_order_link.link }}" class="pdf-link" download="{{ order.case_order_link.text | replace(' ', '_') }}.pdf">
+                                                {{ order.case_order_link.text }} (PDF)
+                                            </a>
+                                        {% else %}
+                                            {{ order.case_order_link.text }}
+                                        {% endif %}
+                                    </td>
+                                    <td>{{ order.date_of_order }}</td>
+                                    <td>
+                                        {% if order.corrigendum_link.link %}
+                                            <a href="{{ order.corrigendum_link.link }}" class="pdf-link" download="{{ order.corrigendum_link.text | replace(' ', '_') }}_Corrigendum.pdf">
+                                                {{ order.corrigendum_link.text if order.corrigendum_link.text else 'Download' }} (PDF)
+                                            </a>
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if order.hindi_order_link.link %}
+                                            <a href="{{ order.hindi_order_link.link }}" class="pdf-link" download="{{ order.hindi_order_link.text | replace(' ', '_') }}_Hindi.pdf">
+                                                {{ order.hindi_order_link.text if order.hindi_order_link.text else 'Download' }} (PDF)
+                                            </a>
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                <div class="action-buttons">
+                    <button class="button primary" onclick="downloadTableAsPdf()">Download Orders Table as PDF</button>
+                    <a href="/" class="button secondary">Go Back</a>
+                </div>
+            {% else %}
+                <p class="text-gray-600">No detailed orders or judgments found for this case.</p>
+                <div class="action-buttons">
+                    <a href="/" class="button secondary">Go Back</a>
+                </div>
+            {% endif %}
+        {% else %}
+            <div class="error-message">
+                <p><strong>Error:</strong> {{ message }}</p>
+                <p>Could not fetch details for Case Type: {{ case_type }}, Case Number: {{ case_number }}, Filing Year: {{ filing_year }}</p>
+            </div>
+            <div class="action-buttons">
+                <a href="/" class="button secondary">Go Back</a>
+            </div>
+        {% endif %}
+    </div>
+
+    <script>
+        // Function to download the orders table as a PDF
+        function downloadTableAsPdf() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Define columns for autoTable
+            const headers = [
+                "S.No.",
+                "Case No/Order Link",
+                "Date of Order",
+                "Corrigendum Link",
+                "Hindi Order"
+            ];
+
+            const table = document.getElementById('ordersTable');
+            const rows = table.querySelectorAll('tbody tr');
+
+            const data = [];
+            rows.forEach(row => {
+                const rowData = [];
+                const cells = row.querySelectorAll('td');
+                
+                // S.No.
+                rowData.push(cells[0].textContent.trim());
+
+                // Case No/Order Link
+                const caseOrderLink = cells[1].querySelector('a');
+                if (caseOrderLink) {
+                    rowData.push(`${caseOrderLink.textContent.trim()} (${caseOrderLink.href})`);
+                } else {
+                    rowData.push(cells[1].textContent.trim());
+                }
+
+                // Date of Order
+                rowData.push(cells[2].textContent.trim());
+
+                // Corrigendum Link
+                const corrigendumLink = cells[3].querySelector('a');
+                if (corrigendumLink) {
+                    rowData.push(`${corrigendumLink.textContent.trim() || 'Link'} (${corrigendumLink.href})`);
+                } else {
+                    rowData.push(cells[3].textContent.trim());
+                }
+
+                // Hindi Order
+                const hindiOrderLink = cells[4].querySelector('a');
+                if (hindiOrderLink) {
+                    rowData.push(`${hindiOrderLink.textContent.trim() || 'Link'} (${hindiOrderLink.href})`);
+                } else {
+                    rowData.push(cells[4].textContent.trim());
+                }
+                data.push(rowData);
+            });
+
+            doc.autoTable({
+                head: [headers],
+                body: data,
+                startY: 20,
+                theme: 'grid',
+                styles: {
+                    fontSize: 8,
+                    cellPadding: 2,
+                    valign: 'middle',
+                    halign: 'left'
+                },
+                headStyles: {
+                    fillColor: [248, 250, 252], // Tailwind #f8fafc
+                    textColor: [51, 65, 85],    // Tailwind #334155
+                    fontStyle: 'bold'
+                },
+                columnStyles: {
+                    // Adjust column widths if necessary
+                    0: { cellWidth: 15 }, // S.No.
+                    1: { cellWidth: 50 }, // Case No/Order Link
+                    2: { cellWidth: 25 }, // Date of Order
+                    3: { cellWidth: 50 }, // Corrigendum Link
+                    4: { cellWidth: 50 }  // Hindi Order
+                },
+                didParseCell: function(data) {
+                    // For cells containing links, ensure they wrap nicely
+                    if (data.column.index === 1 || data.column.index === 3 || data.column.index === 4) {
+                        data.cell.styles.overflow = 'linebreak';
+                    }
+                }
+            });
+
+            doc.save('Delhi_High_Court_Orders.pdf');
+        }
+    </script>
+</body>
+</html>
